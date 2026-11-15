@@ -2,7 +2,7 @@
 -- Needs the boundary data loaded (supabase db reset does it through [db.seed]).
 -- Run on Ralph from the repo root: supabase test db. Rolled back at the end.
 begin;
-select plan(31);
+select plan(34);
 
 -- Schema
 select has_table('geo', 'us_states', 'geo.us_states exists');
@@ -32,8 +32,17 @@ from (values
   ('Honolulu',        21.3069, -157.8583,  'HI'),
   ('San Juan',        18.4655, -66.1057,   'PR'),
   ('St Thomas',       18.3419, -64.9307,   'VI'),
-  ('Adak (Aleutians, west of 180)', 51.88, -176.65, 'AK')
+  ('Adak (Aleutians, -176.65)', 51.88, -176.65, 'AK'),
+  ('Attu (Aleutians past the antimeridian, +173.2)', 52.93, 173.2, 'AK')
 ) as t(name, lat, lng, want);
+
+-- state_at and distance_to_state_m must agree. On a long straight border
+-- segment (Montana's 49th parallel, -113.0099..-112.3650) a point just north
+-- of the line is outside Montana for state_at, so its distance can't be 0.
+select ok(geo.state_at(st_point(-112.68745, 48.9989)::geography) is null,
+  'a point about 20 m north of the MT/Canada line is in no state');
+select ok(geo.distance_to_state_m(st_point(-112.68745, 48.9989)::geography, 'MT') > 0,
+  '... and its distance to Montana is more than 0');
 
 select ok(geo.state_at(st_point(-60, 30)::geography) is null, 'state_at: a point in the Atlantic is in no state');
 

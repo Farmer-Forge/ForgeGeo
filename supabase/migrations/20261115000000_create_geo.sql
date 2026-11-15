@@ -46,13 +46,20 @@ as $$
 $$;
 
 -- Metres from p to the given state (0 when p is inside it), or null for an unknown code.
+-- "Inside" and the nearest point are both taken on the stored (planar) boundary,
+-- the same shape state_at tests, so the two never disagree; only the final
+-- point-to-point distance is geodesic. (Casting the boundary to geography would
+-- bend long straight borders such as the 49th parallel by tens of metres.)
 create function geo.distance_to_state_m(p geography, state_code text)
 returns double precision
 language sql
 stable
 set search_path = extensions, public, pg_temp
 as $$
-  select st_distance(s.boundary::geography, p)
+  select case
+           when st_covers(s.boundary, p::geometry) then 0::double precision
+           else st_distance(st_closestpoint(s.boundary, p::geometry)::geography, p)
+         end
   from geo.us_states s
   where s.code = state_code;
 $$;

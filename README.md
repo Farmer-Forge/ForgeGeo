@@ -38,7 +38,7 @@ The data file is an idempotent upsert keyed on `code`, plus the `geo.dataset` ro
 
 1. Copy `supabase/migrations/20261115000000_create_geo.sql` and `supabase/data/us_states_cb_2025_500k.sql` from a tag, byte for byte. Don't edit either one. You may rename the migration to fit your app's numbering, as long as its contents are unchanged.
 2. Record the tag and both sha256s in your app's schema docs.
-3. Load the data once per database: `scripts/load-us-states.sh --db-url <url>` (it needs `psql`), or add the data file to your local `[db.seed] sql_paths` so `supabase db reset` loads it.
+3. Load the data once per database: `scripts/load-us-states.sh --db-url <url>` (it needs `psql`), or add the data file to your local `[db.seed] sql_paths` so `supabase db reset` loads it. Some single statements in the file are large (Alaska's is about 2.4 MB). A Supabase CLI build that caps statements at its default 256 KB scanner buffer fails the seed with `bufio.Scanner: token too long`. If so, set `SUPABASE_SCANNER_BUFFER_SIZE=5MB` (CLI 2.117 seeds it fine as is). `psql` has no such limit. Pass the password through `~/.pgpass` or `PGPASSWORD`, not in the URL, so it doesn't show in `ps`.
 4. Don't add `geo` to the Data API's exposed schemas.
 5. Check the load: `select layer, vintage, row_count from geo.dataset` should show `us_states | cb_2025_us_state_500k | 56`.
 
@@ -46,7 +46,7 @@ The data file is an idempotent upsert keyed on `code`, plus the `geo.dataset` ro
 
 ```bash
 supabase start      # local ports 54360–54369
-supabase test db    # pgTAP: supabase/tests/geo_test.sql (31 tests)
+supabase test db    # pgTAP: supabase/tests/geo_test.sql (34 tests)
 supabase stop --no-backup
 ```
 
